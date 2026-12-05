@@ -5,6 +5,10 @@ name: Release
 on:
   push:
     tags: ['v*', '!v*-dev', '!v*-beta']
+    # Fork: a new project version on main releases itself; the tag is created with the release.
+    branches: [main]
+    paths: ['src/Jellyfin.Plugin.LiveTvGroups/Jellyfin.Plugin.LiveTvGroups.csproj', '.github/workflows/release.yml']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -36,8 +40,19 @@ jobs:
 
       - name: Determine version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="v$(dotnet msbuild src/Jellyfin.Plugin.LiveTvGroups -getProperty:Version)"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag already exists; nothing to do."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           version="${tag#v}"
           # Jellyfin expects four-part versions.
           while [ "$(echo "$version" | tr -cd '.' | wc -c)" -lt 3 ]; do version="$version.0"; done
@@ -50,25 +65,33 @@ jobs:
             echo "Stable tag must match the project version and contain no development marker." >&2; exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Test supported Jellyfin API integration
+        if: steps.version.outputs.skip != 'true'
         run: node .github/scripts/test-native-api.cjs
 
       - name: Test
+        if: steps.version.outputs.skip != 'true'
         run: dotnet test --configuration Release
 
       - name: Check client and package metadata
+        if: steps.version.outputs.skip != 'true'
         run: |
           node --check src/Jellyfin.Plugin.LiveTvGroups/Web/client.js
           node --check src/Jellyfin.Plugin.LiveTvGroups/Web/channel-access.js
           npm run test:packaging
 
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - if: steps.version.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.version.outputs.skip != 'true'
+        run: npx playwright install --with-deps chromium
       - name: Test independent groups page
+        if: steps.version.outputs.skip != 'true'
         run: npm run test:web
 
       - name: Build
+        if: steps.version.outputs.skip != 'true'
         run: |
           dotnet publish src/Jellyfin.Plugin.LiveTvGroups --configuration Release \
             -p:Version=${{ steps.version.outputs.version }} --output out
@@ -76,26 +99,29 @@ jobs:
           zip -j "live-tv-control-center_${{ steps.version.outputs.version }}.zip" out/Jellyfin.Plugin.LiveTvGroups.dll out/meta.json out/Live-TV_Control_Center_Logo.png
 
       - name: Extract changelog
+        if: steps.version.outputs.skip != 'true'
         run: |
           # Section "## X.Y.Z" of CHANGELOG.md for this tag.
-          awk -v v="${GITHUB_REF_NAME#v}" '$0 == "## " v {f=1; next} /^## /{f=0} f' CHANGELOG.md | sed '/./,$!d' > release-notes.md
-          if [ ! -s release-notes.md ]; then echo "Release ${GITHUB_REF_NAME}" > release-notes.md; fi
+          awk -v v="${{ steps.version.outputs.version }}" '$0 == "## " v {f=1; next} /^## /{f=0} f' CHANGELOG.md | sed '/./,$!d' > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "Release ${{ steps.version.outputs.tag }}" > release-notes.md; fi
           cp release-notes.md "$RUNNER_TEMP/release-notes.md"
 
       - name: Create GitHub release
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "live-tv-control-center_${{ steps.version.outputs.version }}.zip" \
-            --title "Live-TV Control Center ${GITHUB_REF_NAME}" --notes-file release-notes.md
+          gh release create "${{ steps.version.outputs.tag }}" "live-tv-control-center_${{ steps.version.outputs.version }}.zip" \
+            --target "${{ github.sha }}" --title "Live-TV Control Center ${{ steps.version.outputs.tag }}" --notes-file release-notes.md
 
       - name: Update manifest.json
+        if: steps.version.outputs.skip != 'true'
         run: |
           git checkout main
           version="${{ steps.version.outputs.version }}"
           zip="live-tv-control-center_${version}.zip"
           checksum="$(md5sum "$zip" | cut -d' ' -f1)"
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${zip}"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.version.outputs.tag }}/${zip}"
           timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           jq --arg v "$version" --arg abi "$TARGET_ABI" --arg url "$url" --arg sum "$checksum" --arg ts "$timestamp" \
              --rawfile log "$RUNNER_TEMP/release-notes.md" \
@@ -109,18 +135,21 @@ jobs:
           git push origin main
 
       - name: Attach manifest.json to the release
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         # raw.githubusercontent.com is cached by a CDN; the release asset of the latest release is always current.
-        run: gh release upload "${GITHUB_REF_NAME}" manifest.json --clobber
+        run: gh release upload "${{ steps.version.outputs.tag }}" manifest.json --clobber
 
       - name: Refresh manifest-dev.json
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         # Development builds older than this release are dropped from the dev channel.
         run: bash .github/scripts/update-dev-manifest.sh manifest.json
 
       - name: Refresh beta catalog when present
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
