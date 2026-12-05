@@ -39,7 +39,31 @@ public sealed class GroupArtworkService
     }
 
     /// <summary>Gets the plugin logo used by the channel root.</summary>
-    public string RootLogoPath => EnsureDefault("root-logo.png", "RootLogo.png");
+    public string RootLogoPath => FindCustomRoot() ?? EnsureDefault("root-logo.png", "RootLogo.png");
+
+    /// <summary>Gets whether an administrator uploaded a custom main card image.</summary>
+    public bool HasCustomRootImage => FindCustomRoot() is not null;
+
+    /// <summary>Validates and stores the main card image shown for the Control Center entry.</summary>
+    public Task<string> SaveCustomRootImageAsync(Stream input, string? contentType, CancellationToken cancellationToken)
+        => SaveImageAsync(RootDirectory, "main-card", input, contentType, cancellationToken);
+
+    /// <summary>Restores the built-in main card image.</summary>
+    public bool DeleteCustomRootImage()
+    {
+        var removed = false;
+        foreach (var path in Extensions.Select(ext => Path.Combine(RootDirectory, "main-card." + ext)).Where(File.Exists))
+        {
+            File.Delete(path);
+            removed = true;
+        }
+        return removed;
+    }
+
+    private string RootDirectory => Path.Combine(GetArtworkRoot(), "root");
+
+    private string? FindCustomRoot()
+        => Extensions.Select(ext => Path.Combine(RootDirectory, "main-card." + ext)).FirstOrDefault(File.Exists);
 
     /// <summary>Gets the standard native-guide image.</summary>
     public string EpgPath => EnsureDefault("epg.png", "Epg.png");
@@ -69,6 +93,14 @@ public sealed class GroupArtworkService
         Stream input,
         string? contentType,
         CancellationToken cancellationToken)
+        => await SaveImageAsync(GetScopeDirectory(userId, shared), groupId.ToString("N"), input, contentType, cancellationToken).ConfigureAwait(false);
+
+    private async Task<string> SaveImageAsync(
+        string directory,
+        string baseName,
+        Stream input,
+        string? contentType,
+        CancellationToken cancellationToken)
     {
         var mediaType = contentType?.Split(';', 2)[0].Trim().ToLowerInvariant();
         if (mediaType is not ("image/png" or "image/jpeg" or "image/webp"))
@@ -76,9 +108,8 @@ public sealed class GroupArtworkService
             throw new InvalidDataException("Only PNG, JPEG and WebP images are supported.");
         }
 
-        var directory = GetScopeDirectory(userId, shared);
         Directory.CreateDirectory(directory);
-        var temporary = Path.Combine(directory, "." + groupId.ToString("N") + "." + Guid.NewGuid().ToString("N") + ".upload");
+        var temporary = Path.Combine(directory, "." + baseName + "." + Guid.NewGuid().ToString("N") + ".upload");
         try
         {
             await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
@@ -127,9 +158,9 @@ public sealed class GroupArtworkService
                 throw new InvalidDataException("Jellyfin could not decode this image.", error);
             }
 
-            var destination = Path.Combine(directory, groupId.ToString("N") + "." + extension);
+            var destination = Path.Combine(directory, baseName + "." + extension);
             File.Move(temporary, destination, true);
-            foreach (var other in Extensions.Select(ext => Path.Combine(directory, groupId.ToString("N") + "." + ext)).Where(path => path != destination && File.Exists(path)))
+            foreach (var other in Extensions.Select(ext => Path.Combine(directory, baseName + "." + ext)).Where(path => path != destination && File.Exists(path)))
             {
                 File.Delete(other);
             }

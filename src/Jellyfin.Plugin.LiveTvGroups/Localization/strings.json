@@ -261,7 +261,6 @@
     "Could not load channel access.": "Senderrechte konnten nicht geladen werden.",
     "Edit": "Bearbeiten",
     "Close": "Schließen",
-    "Recording": "Aufnahme",
     "Recording permission is required.": "Zum Aufnehmen ist die Jellyfin-Berechtigung für Live-TV-Verwaltung erforderlich.",
     "This item is not a TV program.": "Dieser Eintrag ist keine TV-Sendung.",
     "Open Jellyfin details": "Jellyfin-Details öffnen",
@@ -285,6 +284,22 @@
     "Channel": "Sender",
     "User": "Benutzer",
     "Administrator": "Administrator",
-    "Manage named channel rules for users across groups, Live TV and recordings.": "Benannte Senderregeln für Benutzer in Gruppen, Live-TV und Aufnahmen verwalten."
+    "Manage named channel rules for users across groups, Live TV and recordings.": "Benannte Senderregeln für Benutzer in Gruppen, Live-TV und Aufnahmen verwalten.",
+    "TV app behavior": "Verhalten der TV-App",
+    "For the official Android TV / Fire TV app and Wholphin.": "Für die offizielle Android-TV-/Fire-TV-App und Wholphin.",
+    "Open Live TV automatically after choosing a group": "Live-TV nach der Gruppenwahl automatisch öffnen",
+    "Sends the TV app a remote command. Turn this off if the Fire TV app crashes or jumps unexpectedly; viewers then open Live TV themselves.": "Sendet der TV-App einen Fernsteuerbefehl. Deaktivieren, wenn die Fire-TV-App abstürzt oder unerwartet springt; Zuschauer öffnen Live-TV dann selbst.",
+    "Also limit On Now and Coming Up to the chosen group": "Auch „Läuft gerade“ und „Demnächst“ auf die gewählte Gruppe beschränken",
+    "Return the TV guide to all channels": "TV-Programm auf alle Sender zurücksetzen",
+    "When the TV app returns to its home screen or restarts": "Wenn die TV-App zum Startbildschirm zurückkehrt oder neu startet",
+    "When going back to the Live-TV Control Center screens": "Beim Zurückgehen zu den Live-TV-Control-Center-Ansichten",
+    "When the TV app's session ends": "Wenn die Sitzung der TV-App endet",
+    "Minutes without guide use before resetting": "Minuten ohne Programmnutzung bis zum Zurücksetzen",
+    "0 turns this off.": "0 deaktiviert dies.",
+    "Main card image": "Bild der Hauptkachel",
+    "Upload image": "Bild hochladen",
+    "Use standard image": "Standardbild verwenden",
+    "PNG, JPEG or WebP, up to 5 MiB. Shown for the Live-TV Control Center entry in My Media. Apps may need a restart to show the new image.": "PNG, JPEG oder WebP, bis 5 MiB. Wird für den Live-TV-Control-Center-Eintrag in „Meine Medien“ angezeigt. Apps müssen eventuell neu gestartet werden, um das neue Bild zu zeigen.",
+    "Could not save the image.": "Das Bild konnte nicht gespeichert werden."
   }
 }

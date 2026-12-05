@@ -14,7 +14,8 @@ namespace Jellyfin.Plugin.LiveTvGroups.Tests;
 /// </summary>
 public class StartupDependencyTests
 {
-    private static readonly Type[] AllowedDependencies = [typeof(GroupService), typeof(GroupStore), typeof(IServiceProvider)];
+    // NativeGuideActivity is a plain in-memory record without Jellyfin dependencies.
+    private static readonly Type[] AllowedDependencies = [typeof(GroupService), typeof(GroupStore), typeof(IServiceProvider), typeof(NativeGuideActivity)];
 
     [Theory]
     [InlineData(typeof(GroupsChannel))]

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.3.1.100
+
+Fork of iEnki's Live-TV Control Center 1.3.1.0 by Eli1230t2. Settings and groups carry over (same plugin ID).
+
+- **Guide resets by itself (issue #6):** the TV guide goes back to all channels when the TV app returns to its home screen or restarts, when you go back to the Live-TV Control Center screens, when Jellyfin ends the TV app's session, or after 30 minutes without guide use. Picking a group and then going to Live TV still works: the reset only happens after the guide was used or 5 minutes after picking. Every trigger can be turned off, and the idle time changed, in the plugin settings.
+- **On Now and Coming Up follow the group (issue #3):** the TV app's Live TV rows show only the chosen group's programs. Can be turned off.
+- **Optional automatic jump to Live TV:** a new setting turns off the remote "open Live TV" command for Fire TV apps that crash or jump unexpectedly; viewers then open Live TV themselves.
+- **Custom main card image (issue #2):** administrators can upload a PNG, JPEG or WebP image for the Live-TV Control Center entry in My Media, or go back to the standard image.
+
 ## 1.3.1.0
 
 - Restore the automatic jump to Live TV after selecting a group in the official Android TV / Fire TV app 0.20. The app now reports itself as "Jellyfin for Android TV"; for TVs signed in before that update, Jellyfin still derived a second session with the old app name and no live connection, so the navigation command was silently skipped. The plugin now uses the connected session of the same user and TV device and no longer creates that stale session. Signing out and in on the TV is not required.

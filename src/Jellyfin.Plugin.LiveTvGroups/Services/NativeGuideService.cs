@@ -8,8 +8,11 @@ using Jellyfin.Plugin.LiveTvGroups.Storage;
 namespace Jellyfin.Plugin.LiveTvGroups.Services;
 
 /// <summary>Explicit device scopes; rights and source mappings are resolved afresh for every request.</summary>
-public class NativeGuideService(GroupStore store, GroupService groups)
+public class NativeGuideService(GroupStore store, GroupService groups, NativeGuideActivity? activity = null)
 {
+    /// <summary>Selection timing used by the automatic guide reset.</summary>
+    public NativeGuideActivity? Activity => activity;
+
     /// <summary>Existing single-group lookup, retained for native folder actions.</summary>
     public Guid? Get(Guid userId, string deviceId) => GetSelection(userId, deviceId)?.GroupId;
 
@@ -28,6 +31,7 @@ public class NativeGuideService(GroupStore store, GroupService groups)
             doc.NativeGuideScopes[deviceId] = groupId;
             return true;
         });
+        activity?.Selected(user.Id, deviceId);
     }
 
     public void SetVisibleGroups(User user, string deviceId)
@@ -39,6 +43,7 @@ public class NativeGuideService(GroupStore store, GroupService groups)
             doc.NativeGuideVisibleGroupDevices.Add(deviceId);
             return true;
         });
+        activity?.Selected(user.Id, deviceId);
     }
 
     public void Clear(Guid userId, string deviceId, Guid? expected = null)
@@ -50,6 +55,7 @@ public class NativeGuideService(GroupStore store, GroupService groups)
     private void ClearCore(Guid userId, string deviceId, NativeGuideSelection? expected)
     {
         if (GetSelection(userId, deviceId) is null) return;
+        activity?.Forget(userId, deviceId);
         store.Update(userId, doc =>
         {
             // Do not erase a concurrently replaced single-group/union selection during stale-scope cleanup.

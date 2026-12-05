@@ -37,6 +37,7 @@ public class NativeGuideChannelFilter(NativeGuideService scopes, IUserManager us
         var active = false;
         try
         {
+            ResetIfIdle(scopes, userId, device, logger);
             var observed = scopes.GetSelection(userId, device);
             if (observed is not null && users.GetUserById(userId) is { } user)
             {
@@ -45,7 +46,7 @@ public class NativeGuideChannelFilter(NativeGuideService scopes, IUserManager us
                     scopes.ClearSelection(userId, device, observed);
                     logger.LogDebug("Native guide scope invalid for user {UserId}, device {DeviceId}; ordinary Live TV retained.", userId, device);
                 }
-                else active = true;
+                else { active = true; scopes.Activity?.GuideUsed(userId, device); }
             }
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -96,5 +97,15 @@ public class NativeGuideChannelFilter(NativeGuideService scopes, IUserManager us
         if (originalLimit is int limit) page = page.Take(Math.Max(0, limit));
         // Keep status/content-type/formatter metadata on the original ObjectResult.
         result.Value = new QueryResult<BaseItemDto>(originalStart as int?, total, page.ToArray());
+    }
+
+    /// <summary>Returns the guide to all channels after the configured time without guide use.</summary>
+    internal static void ResetIfIdle(NativeGuideService scopes, Guid userId, string device, ILogger logger)
+    {
+        var minutes = Plugin.Instance?.Configuration.GuideIdleResetMinutes ?? 30;
+        if (minutes <= 0 || scopes.Activity?.IsIdle(userId, device, TimeSpan.FromMinutes(minutes)) != true) return;
+        if (scopes.GetSelection(userId, device) is not { } idle) return;
+        scopes.ClearSelection(userId, device, idle);
+        logger.LogInformation("TV guide for user {UserId}, device {DeviceId} returned to all channels after {Minutes} idle minutes.", userId, device, minutes);
     }
 }

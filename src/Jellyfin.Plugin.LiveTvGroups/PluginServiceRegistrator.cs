@@ -35,7 +35,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<ChannelAccessFilter>());
         serviceCollection.AddSingleton<GroupService>();
         serviceCollection.AddSingleton<GroupArtworkService>();
+        serviceCollection.AddSingleton<NativeGuideActivity>();
         serviceCollection.AddSingleton<NativeGuideService>();
+        serviceCollection.AddHostedService<NativeGuideSessionReset>();
         serviceCollection.AddSingleton<NativeGuideActionService>();
         serviceCollection.AddScoped<NativeGuideActionFilter>();
         serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<NativeGuideActionFilter>(-800));
@@ -43,6 +45,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<WholphinCompatibilityFilter>(-850));
         serviceCollection.AddScoped<NativeGuideChannelFilter>();
         serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<NativeGuideChannelFilter>(-900));
+        serviceCollection.AddScoped<NativeGuideProgramFilter>();
+        serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<NativeGuideProgramFilter>(-900));
+        serviceCollection.AddScoped<NativeGuideResetFilter>();
+        serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<NativeGuideResetFilter>(-950));
         serviceCollection.AddSingleton<PlaylistSyncService>();
         serviceCollection.AddSingleton<WebInjectionStatus>();
         serviceCollection.AddSingleton<IChannel, GroupsChannel>();

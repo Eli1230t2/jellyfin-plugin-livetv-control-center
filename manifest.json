@@ -2,11 +2,11 @@
   {
     "guid": "7b3792b4-b988-4ec5-b9e5-1a952a652b83",
     "name": "Live-TV Control Center",
-    "description": "Show personal or shared channel groups in the original Jellyfin Android TV / Fire TV guide, with a web EPG, remote playback, channel access rules and native app folders.",
+    "description": "Show personal or shared channel groups in the original Jellyfin Android TV / Fire TV guide, with a web EPG, remote playback, channel access rules and native app folders. (Eli1230t2 fork with automatic guide reset, group-filtered On Now / Coming Up, optional Live TV jump and a custom main card image.)",
     "overview": "Your channel groups in the original TV guide, plus web EPG and remote playback",
-    "owner": "iEnki",
+    "owner": "Eli1230t2",
     "category": "Live TV",
-    "imageUrl": "https://raw.githubusercontent.com/iEnki/jellyfin-plugin-livetv-control-center/main/assets/Live-TV_Control_Center_Logo.png",
+    "imageUrl": "https://raw.githubusercontent.com/Eli1230t2/jellyfin-plugin-livetv-control-center/main/assets/Live-TV_Control_Center_Logo.png",
     "versions": [
       {
         "version": "1.3.1.0",

@@ -55,10 +55,14 @@ public sealed class ChannelDisplayNameService(IServiceProvider services, IHostAp
             // An existing channel may never have had its dynamic image saved. The web home
             // tile only renders an image when the channel DTO contains a Primary image tag.
             var logo = services.GetRequiredService<GroupArtworkService>().RootLogoPath;
-            var imageChanged = !string.Equals(channel.GetImageInfo(ImageType.Primary, 0)?.Path, logo, StringComparison.Ordinal);
+            var current = channel.GetImageInfo(ImageType.Primary, 0);
+            var file = services.GetRequiredService<IFileSystem>().GetFileInfo(logo);
+            // A re-uploaded main card image keeps its path; its new write time must still refresh the image tag.
+            var imageChanged = !string.Equals(current?.Path, logo, StringComparison.Ordinal)
+                || (current is not null && file.Exists && Math.Abs((current.DateModified - file.LastWriteTimeUtc).TotalSeconds) > 1);
             if (imageChanged)
             {
-                channel.SetImagePath(ImageType.Primary, 0, services.GetRequiredService<IFileSystem>().GetFileInfo(logo));
+                channel.SetImagePath(ImageType.Primary, 0, file);
                 channel.DateModified = DateTime.UtcNow;
                 channel.OnMetadataChanged();
             }

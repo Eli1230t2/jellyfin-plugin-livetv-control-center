@@ -81,6 +81,38 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label"><input id="EnableWholphinTargets" type="checkbox" is="emby-checkbox" /><span>Wholphin</span></label>
                     </div>
+                    <h3>TV app behavior</h3>
+                    <p>For the official Android TV / Fire TV app and Wholphin.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="EnableTvAutoNavigation" type="checkbox" is="emby-checkbox" /><span>Open Live TV automatically after choosing a group</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Sends the TV app a remote command. Turn this off if the Fire TV app crashes or jumps unexpectedly; viewers then open Live TV themselves.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="FilterTvProgramRows" type="checkbox" is="emby-checkbox" /><span>Also limit On Now and Coming Up to the chosen group</span></label>
+                    </div>
+                    <h3>Return the TV guide to all channels</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="ResetGuideOnHome" type="checkbox" is="emby-checkbox" /><span>When the TV app returns to its home screen or restarts</span></label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="ResetGuideOnControlCenter" type="checkbox" is="emby-checkbox" /><span>When going back to the Live-TV Control Center screens</span></label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="ResetGuideOnSessionEnd" type="checkbox" is="emby-checkbox" /><span>When the TV app's session ends</span></label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel" for="GuideIdleResetMinutes">Minutes without guide use before resetting</label>
+                        <input id="GuideIdleResetMinutes" type="number" is="emby-input" min="0" max="1440" step="1" />
+                        <div class="fieldDescription">0 turns this off.</div>
+                    </div>
+                    <h3>Main card image</h3>
+                    <div class="inputContainer">
+                        <img id="MainImagePreview" alt="" style="max-width:240px;max-height:240px;display:block;margin-bottom:.5em;background:rgba(0,0,0,.2)" />
+                        <input id="MainImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                        <button id="MainImageUpload" type="button" class="raised emby-button">Upload image</button>
+                        <button id="MainImageReset" type="button" class="raised emby-button">Use standard image</button>
+                        <div class="fieldDescription">PNG, JPEG or WebP, up to 5 MiB. Shown for the Live-TV Control Center entry in My Media. Apps may need a restart to show the new image.</div>
+                    </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -126,6 +158,29 @@
                 }
                 page.querySelector('#ChannelAccessButton').onclick = async function () { try { await loadLocalization();if(!window.LiveTvGroupsChannelAccess)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=ApiClient.getUrl('LiveTvGroups/channel-access.js');script.onload=resolve;script.onerror=()=>reject(new Error(t("Could not load channel access.")));document.head.appendChild(script);});await window.LiveTvGroupsChannelAccess.open(); } catch(error) { Dashboard.alert(error.message); } };
                 page.querySelector('#GroupMode').addEventListener('change', updateImport);
+                function refreshMainImage() {
+                    fetch(ApiClient.getUrl('LiveTvGroups/Administration/MainImage'), { headers: { Authorization: 'MediaBrowser Token="' + ApiClient.accessToken() + '"' } })
+                        .then(function (response) { if (!response.ok) throw new Error(); return response.blob(); })
+                        .then(function (blob) { var img = page.querySelector('#MainImagePreview'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); })
+                        .catch(function () {});
+                }
+                function sendMainImage(method, body, type) {
+                    Dashboard.showLoadingMsg();
+                    var headers = { Authorization: 'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
+                    if (type) headers['Content-Type'] = type;
+                    return fetch(ApiClient.getUrl('LiveTvGroups/Administration/MainImage'), { method: method, headers: headers, body: body })
+                        .then(async function (response) { if (!response.ok) throw new Error((await response.text()) || t('Could not save the image.')); refreshMainImage(); })
+                        .catch(function (error) { Dashboard.alert(t(error.message)); })
+                        .finally(function () { Dashboard.hideLoadingMsg(); });
+                }
+                page.querySelector('#MainImageUpload').onclick = function () { page.querySelector('#MainImageFile').click(); };
+                page.querySelector('#MainImageFile').onchange = function (e) {
+                    var file = e.target.files && e.target.files[0]; e.target.value = '';
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) { Dashboard.alert(t('The image must not exceed 5 MiB.')); return; }
+                    sendMainImage('PUT', file, file.type);
+                };
+                page.querySelector('#MainImageReset').onclick = function () { sendMainImage('DELETE'); };
 
                 function loadStatus() {
                     var target = page.querySelector('#ltvgStatus');
@@ -167,6 +222,13 @@
                         page.querySelector('#EnablePlaylistSync').checked = config.EnablePlaylistSync;
                         page.querySelector('#EnableJellyfinTvTargets').checked = config.EnableJellyfinTvTargets !== false;
                         page.querySelector('#EnableWholphinTargets').checked = config.EnableWholphinTargets !== false;
+                        page.querySelector('#EnableTvAutoNavigation').checked = config.EnableTvAutoNavigation !== false;
+                        page.querySelector('#FilterTvProgramRows').checked = config.FilterTvProgramRows !== false;
+                        page.querySelector('#ResetGuideOnHome').checked = config.ResetGuideOnHome !== false;
+                        page.querySelector('#ResetGuideOnControlCenter').checked = config.ResetGuideOnControlCenter !== false;
+                        page.querySelector('#ResetGuideOnSessionEnd').checked = config.ResetGuideOnSessionEnd !== false;
+                        page.querySelector('#GuideIdleResetMinutes').value = config.GuideIdleResetMinutes == null ? 30 : config.GuideIdleResetMinutes;
+                        refreshMainImage();
                     }).catch(function () { Dashboard.alert(t("Could not load settings.")); }).finally(function () { Dashboard.hideLoadingMsg(); });
                 });
 
@@ -188,6 +250,13 @@
                         config.EnableJellyfinTvTargets = page.querySelector('#EnableJellyfinTvTargets').checked;
                         config.EnableWholphinTargets = page.querySelector('#EnableWholphinTargets').checked;
                         if (!config.EnableJellyfinTvTargets && !config.EnableWholphinTargets) throw new Error(t('Enable at least one TV target app.'));
+                        config.EnableTvAutoNavigation = page.querySelector('#EnableTvAutoNavigation').checked;
+                        config.FilterTvProgramRows = page.querySelector('#FilterTvProgramRows').checked;
+                        config.ResetGuideOnHome = page.querySelector('#ResetGuideOnHome').checked;
+                        config.ResetGuideOnControlCenter = page.querySelector('#ResetGuideOnControlCenter').checked;
+                        config.ResetGuideOnSessionEnd = page.querySelector('#ResetGuideOnSessionEnd').checked;
+                        var idleMinutes = parseInt(page.querySelector('#GuideIdleResetMinutes').value, 10);
+                        config.GuideIdleResetMinutes = isNaN(idleMinutes) ? 30 : Math.min(1440, Math.max(0, idleMinutes));
                         var selectedMode = page.querySelector('#GroupMode').value;
                         var switching = loadedMode !== 'shared' && selectedMode === 'shared' && personalGroupCount > 0;
                         var switchingToPersonal = loadedMode === 'shared' && selectedMode === 'personal' && centralGroupCount > 0;

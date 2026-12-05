@@ -92,10 +92,12 @@ public sealed class NativeGuideActionService(GroupService groups, IServiceProvid
             var supportsDisplayContent = current is not null
                 && (current.Capabilities.SupportedCommands.Contains(GeneralCommandType.DisplayContent)
                     || current.Capabilities.SupportedCommands.Count == 0);
-            var navigable = OwnTvSession(current, userId, device, client) && PlayerService.IsAndroidTv(current!)
+            // Optional: some Fire TV app versions crash on remote navigation. Without it, viewers open Live TV themselves.
+            var autoNavigation = Plugin.Instance?.Configuration.EnableTvAutoNavigation != false;
+            var navigable = autoNavigation && OwnTvSession(current, userId, device, client) && PlayerService.IsAndroidTv(current!)
                 && current!.IsActive && current.SessionControllers.Any(c => c.IsSessionActive) && current.NowPlayingItem is null
                 && supportsDisplayContent;
-            if (!navigable && PlayerService.IsAndroidTvClient(client))
+            if (!navigable && autoNavigation && PlayerService.IsAndroidTvClient(client))
             {
                 logger.LogInformation("Native guide selected for device {DeviceId}, but no connected TV session can open Live TV "
                     + "(session {SessionFound}, client {SessionClient}, active controllers {Controllers}, playing {Playing}, DisplayContent {Supported}). Open Live TV / TV Guide manually.",

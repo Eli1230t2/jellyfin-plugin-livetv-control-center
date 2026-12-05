@@ -51,4 +51,30 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Show Wholphin sessions as web guide targets.</summary>
     public bool EnableWholphinTargets { get; set; } = true;
+
+    /// <summary>
+    /// Send the official Android TV / Fire TV app a remote "open Live TV" command after a group is chosen.
+    /// Turning this off leaves navigation to the viewer and avoids the remote command entirely.
+    /// </summary>
+    public bool EnableTvAutoNavigation { get; set; } = true;
+
+    /// <summary>Also limit the TV app's "On Now" and "Coming Up" rows to the chosen group.</summary>
+    public bool FilterTvProgramRows { get; set; } = true;
+
+    /// <summary>Return the TV guide to all channels when the TV app goes back to its home screen or restarts.</summary>
+    public bool ResetGuideOnHome { get; set; } = true;
+
+    /// <summary>Return the TV guide to all channels when the Live-TV Control Center main screen is opened again.</summary>
+    public bool ResetGuideOnControlCenter { get; set; } = true;
+
+    /// <summary>Return the TV guide to all channels when Jellyfin ends the TV app's session.</summary>
+    public bool ResetGuideOnSessionEnd { get; set; } = true;
+
+    private int _guideIdleResetMinutes = 30;
+    /// <summary>Return the TV guide to all channels after this many minutes without guide use. 0 turns it off.</summary>
+    public int GuideIdleResetMinutes
+    {
+        get => _guideIdleResetMinutes;
+        set => _guideIdleResetMinutes = Math.Clamp(value, 0, 1440);
+    }
 }

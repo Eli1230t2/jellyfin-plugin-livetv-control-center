@@ -2,6 +2,10 @@
 
 # Live-TV Control Center for Jellyfin
 
+> **Fork by Eli1230t2** of [iEnki/jellyfin-plugin-livetv-control-center](https://github.com/iEnki/jellyfin-plugin-livetv-control-center) (GPL-3.0). Adds an automatic TV guide reset, group-filtered On Now / Coming Up rows, an option to turn off the automatic Live TV jump, and a custom main card image. See [CHANGELOG.md](CHANGELOG.md).
+>
+> Plugin repository URL for Jellyfin: `https://raw.githubusercontent.com/Eli1230t2/jellyfin-plugin-livetv-control-center/main/manifest.json`
+
 Make Jellyfin's **original TV Guide** easier to use on Android TV and Fire TV: show the channels in one of your groups instead of scrolling through the entire lineup. The familiar channel-and-program timeline remains Jellyfin's own guide. Choose a group on the TV or from the plugin's web page; switch back to all channels whenever you want.
 
 ## Main features

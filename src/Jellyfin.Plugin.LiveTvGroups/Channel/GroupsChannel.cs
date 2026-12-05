@@ -78,7 +78,7 @@ public class GroupsChannel : IChannel, IHasCacheKey
     public string DataVersion => "12"; // Refreshes existing action and group folders with their distinct artwork.
 
     /// <inheritdoc />
-    public string HomePageUrl => "https://github.com/iEnki/jellyfin-plugin-livetv-control-center";
+    public string HomePageUrl => "https://github.com/Eli1230t2/jellyfin-plugin-livetv-control-center";
 
     /// <inheritdoc />
     public ChannelParentalRating ParentalRating => ChannelParentalRating.GeneralAudience;

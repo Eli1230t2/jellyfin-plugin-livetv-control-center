@@ -531,6 +531,57 @@ public class GroupsController : Controller
         return selected.Any(id => !groups.Any(g => g.Id == id)) ? null : groups.Where(g => selected.Contains(g.Id)).ToList();
     }
 
+    /// <summary>Serves the main card image of the Control Center entry.</summary>
+    [HttpGet("Administration/MainImage")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public ActionResult GetMainImage()
+    {
+        var path = Artwork.RootLogoPath;
+        Response.Headers.CacheControl = "no-store";
+        return PhysicalFile(path, GroupArtworkService.GetContentType(path), enableRangeProcessing: false);
+    }
+
+    /// <summary>Replaces the main card image of the Control Center entry (issue #2).</summary>
+    [HttpPut("Administration/MainImage")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [RequestSizeLimit(GroupArtworkService.MaxImageBytes)]
+    public async Task<ActionResult> SetMainImage(CancellationToken cancellationToken)
+    {
+        if (Request.ContentLength > GroupArtworkService.MaxImageBytes)
+        {
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, "The image must not exceed 5 MiB.");
+        }
+
+        try
+        {
+            await Artwork.SaveCustomRootImageAsync(Request.Body, Request.ContentType, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidDataException error)
+        {
+            return BadRequest(error.Message);
+        }
+
+        await ApplyMainImageAsync(cancellationToken).ConfigureAwait(false);
+        return NoContent();
+    }
+
+    /// <summary>Restores the built-in main card image.</summary>
+    [HttpDelete("Administration/MainImage")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public async Task<ActionResult> ResetMainImage(CancellationToken cancellationToken)
+    {
+        Artwork.DeleteCustomRootImage();
+        await ApplyMainImageAsync(cancellationToken).ConfigureAwait(false);
+        return NoContent();
+    }
+
+    private async Task ApplyMainImageAsync(CancellationToken cancellationToken)
+    {
+        var display = HttpContext.RequestServices.GetService<ChannelDisplayNameService>()
+            ?? ActivatorUtilities.CreateInstance<ChannelDisplayNameService>(HttpContext.RequestServices);
+        await display.UpdateDisplayName(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Gets the plugin status for the dashboard page.
     /// </summary>
