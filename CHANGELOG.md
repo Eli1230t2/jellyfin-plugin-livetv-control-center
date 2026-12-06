@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.3.1.101
+
+- Android TV / Fire TV: choosing a group in Live-TV Control Center now shows a working **Open Live TV → TV Guide** button first. The app opens Live TV by itself (TV Guide is the first entry there), so it also works when the automatic Live TV jump is turned off.
+
 ## 1.3.1.100
 
 Fork of iEnki's Live-TV Control Center 1.3.1.0 by Eli1230t2. Settings and groups carry over (same plugin ID).

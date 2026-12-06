@@ -348,8 +348,12 @@ public class NativeGuideActionTests
         if(directGroup) f.ActionFolder.ExternalId=GroupsChannel.GetFolderExternalId(f.GroupId);
         var response=await Invoke(f,controller,action);
         Assert.Equal(f.GroupId,f.Scopes.Get(f.User.Id,"tv")); Assert.Equal(1,f.Sends);
-        if(directGroup) Assert.Equal("Help",Assert.Single(response.Items).Name);
-        else Assert.Contains("News",Assert.Single(response.Items).Name,StringComparison.Ordinal);
+        // The first tile opens Jellyfin's own Live TV view in the app, without a remote command.
+        Assert.Equal(2,response.Items.Count);
+        Assert.Equal(Jellyfin.Data.Enums.BaseItemKind.UserView,response.Items[0].Type);
+        Assert.Equal(Jellyfin.Data.Enums.CollectionType.livetv,response.Items[0].CollectionType);
+        if(directGroup) Assert.Equal("Help",response.Items[1].Name);
+        else Assert.Contains("News",response.Items[1].Name,StringComparison.Ordinal);
     }
 
     [Fact]
@@ -358,7 +362,8 @@ public class NativeGuideActionTests
         using var f=new Fixture();
         f.ActionFolder.ExternalId=GroupsChannel.GetFolderExternalId(f.GroupId);
         var direct=await Invoke(f,"Items","GetItems","group-children");
-        Assert.Equal(2,direct.TotalRecordCount);
+        Assert.Equal(3,direct.TotalRecordCount);
+        Assert.Equal(Jellyfin.Data.Enums.BaseItemKind.UserView,direct.Items[0].Type);
         Assert.All(direct.Items,item=>Assert.True(item.IsFolder));
         Assert.DoesNotContain(direct.Items,item=>item.Name=="Broken channel");
         Assert.Equal(f.GroupId,f.Scopes.Get(f.User.Id,"tv"));
