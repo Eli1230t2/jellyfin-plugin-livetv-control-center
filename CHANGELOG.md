@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.3.1.102
+
+- Group images on the web page load again on Jellyfin 12 (iEnki issue #4): image links now authenticate with the `ApiKey` query parameter instead of the legacy `api_key`, which Jellyfin 12 rejects unless legacy authorization is turned on. Protected channel streams use `ApiKey` the same way (an incoming legacy `api_key` is still accepted).
+
 ## 1.3.1.101
 
 - Android TV / Fire TV: choosing a group in Live-TV Control Center now shows a working **Open Live TV → TV Guide** button first. The app opens Live TV by itself (TV Guide is the first entry there), so it also works when the automatic Live TV jump is turned off.

@@ -261,7 +261,8 @@ public class ChannelAccessFilter(ChannelAccessService access, ChannelAccessTagBr
             if (!Uri.TryCreate(clone.Path, UriKind.Absolute, out var path) || path.Scheme is not ("http" or "https" or "rtsp" or "rtmp")) return clone;
             // Keep native format/direct-play negotiation, but deliver bytes through Jellyfin's authenticated proxy.
             // Never mutate the shared tuner's original MediaSourceInfo.
-            var token = http.Request.Query["api_key"].ToString();
+            var token = http.Request.Query["ApiKey"].ToString();
+            if (string.IsNullOrEmpty(token)) token = http.Request.Query["api_key"].ToString();
             if (string.IsNullOrEmpty(token)) token = http.User.FindFirst("Jellyfin-Token")?.Value;
             if (string.IsNullOrEmpty(token)) token = Regex.Match(http.Request.Headers.Authorization.ToString(), "Token=\"([^\"]+)\"", RegexOptions.IgnoreCase).Groups[1].Value;
             var query = new Dictionary<string, string?>
@@ -270,7 +271,7 @@ public class ChannelAccessFilter(ChannelAccessService access, ChannelAccessTagBr
                 ["MediaSourceId"] = clone.Id,
                 ["LiveStreamId"] = clone.LiveStreamId,
                 ["PlaySessionId"] = playSessionId,
-                ["api_key"] = token
+                ["ApiKey"] = token
             };
             var proxied = UriHelper.BuildAbsolute(http.Request.Scheme, http.Request.Host, http.Request.PathBase,
                 new PathString($"/Videos/{id:N}/stream"), QueryString.Create(query.Where(p => !string.IsNullOrEmpty(p.Value))));

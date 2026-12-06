@@ -38,7 +38,7 @@
     const image = (item, height = 160) => item.ImageTags && item.ImageTags.Primary
         ? client().getScaledImageUrl(item.Id, { type:'Primary', maxHeight:height, tag:item.ImageTags.Primary }) : '';
     function logo(item) { const url = image(item); return url ? '<img alt="" loading="lazy" src="'+esc(url)+'">' : '<span class="material-icons" aria-hidden="true">live_tv</span>'; }
-    const groupImageUrl = group => client().getUrl('LiveTvGroups/Groups/'+encodeURIComponent(group.Id)+'/Image', { api_key:client().accessToken(), revision:group.ArtworkRevision || 0 });
+    const groupImageUrl = group => client().getUrl('LiveTvGroups/Groups/'+encodeURIComponent(group.Id)+'/Image', { ApiKey:client().accessToken(), revision:group.ArtworkRevision || 0 });
     async function api(method, path, body, signal) {
         const response = await fetch(client().getUrl('LiveTvGroups/' + path), {
             method, signal, headers: { Authorization:'MediaBrowser Token="'+client().accessToken()+'"', 'Accept-Language':window.LiveTvGroupsI18n.locale(), 'Content-Type':'application/json' },
